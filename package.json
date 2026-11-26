@@ -1,0 +1,68 @@
+{
+  "name": "dsh-free-lm-router",
+  "version": "0.1.0",
+  "description": "免费渠道聚合路由 — 把 OpenAI 兼容的免费 LLM 端点（智谱 GLM、硅基流动、Groq、Cloudflare、ModelScope、NVIDIA NIM…）注册成 DSH 的一等模型，多渠道优先级自动故障转移，附带 token 用量账本。Free-channel aggregator: registers OpenAI-compatible free endpoints as first-class DSH models with priority failover and a usage ledger.",
+  "license": "MIT",
+  "author": "dsh-free-lm-router contributors",
+  "type": "module",
+  "main": "lib/index.js",
+  "icon": "./assets/icon.svg",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "assets",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "llm",
+    "adapter",
+    "provider",
+    "free-llm",
+    "openai-compatible",
+    "router",
+    "failover",
+    "usage-ledger",
+    "免费渠道",
+    "模型路由"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node test/run.mjs && node test/verify.mjs",
+    "test:unit": "node test/run.mjs",
+    "test:contract": "node test/verify.mjs",
+    "test:live": "node test/live-smoke.mjs",
+    "preflight": "node test/preflight-boot.mjs",
+    "preflight:dump": "node test/preflight-boot.mjs --dump"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web"
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.0.1 || >=4.0.5-0 <5",
+    "@deepseek-ai/dsh-llm": ">=0.1.0-rc.6 <0.3.0-0",
+    "@deepseek-ai/dsh-credentials": ">=0.1.0-rc.6 <0.3.0-0",
+    "@deepseek-ai/dsh-host-webserver": ">=0.1.0-rc.6 <0.3.0-0"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/cordis": { "optional": true },
+    "@deepseek-ai/dsh-llm": { "optional": true },
+    "@deepseek-ai/dsh-credentials": { "optional": true },
+    "@deepseek-ai/dsh-host-webserver": { "optional": true }
+  }
+}

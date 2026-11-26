@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="flr-body" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4d6bfe"/>
+      <stop offset="1" stop-color="#1f3fbf"/>
+    </linearGradient>
+  </defs>
+  <!-- Junction: many channels converging into one pipe. -->
+  <circle cx="32" cy="32" r="26" fill="url(#flr-body)"/>
+  <g fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.95">
+    <path d="M14 32 H26"/>
+    <path d="M14 22 H26"/>
+    <path d="M14 42 H26"/>
+    <path d="M38 32 H50"/>
+  </g>
+  <!-- Arrowhead toward the single output. -->
+  <path d="M44 26 L52 32 L44 38" fill="none" stroke="#ffffff" stroke-width="3"
+        stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="32" cy="32" r="7" fill="#ffffff" opacity="0.9"/>
+  <circle cx="32" cy="32" r="3" fill="#1f3fbf"/>
+</svg>

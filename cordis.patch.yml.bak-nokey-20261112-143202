@@ -1,0 +1,266 @@
+# ============================================================================
+# dsh-free-lm-router — DSH bundle patch
+# ============================================================================
+# This is the plugin's own "mount declaration". DSH stacks every bundle's
+# patch at startup, so installing the package is enough — no manual edit of
+# the profile's cordis.patch.yml is required:
+#
+#   dsh plugin --profile <name> add <npm spec or path to this folder>
+#
+# ── How this file was built ─────────────────────────────────────────────────
+# Every endpoint below was probed from a mainland-China network with NO proxy,
+# and every model id was read from the provider's own live `GET /v1/models`
+# rather than copied from a blog post. The `429` behaviour was measured too.
+# Anything that was unreachable is NOT here: a channel that times out costs a
+# full connect timeout on every request, which is worse than not having it.
+#
+# ── Channels, in the order they are tried ───────────────────────────────────
+#   priority 10  ovhcloud-free   NO KEY AT ALL — works immediately, 2 RPM per
+#                                model, per-model quota so 22 models = 22 slots
+#   priority 20  modelscope      needs a free key — 2000 requests/day
+#   priority 30  zhipu           needs a free key — GLM Flash is permanently free
+#   priority 40  siliconflow     needs a free key — 1000 RPM, the highest
+#   priority 50  nvidia-nim      needs a free key — 81 models, no card
+#   priority 60  sambanova       needs a free key — 6 large models
+#
+# The first channel needs no signup, so the plugin is useful the moment it is
+# installed. Store keys for the others as you get them; an unconfigured channel
+# is skipped (it fails MISSING_CREDENTIAL and the failover moves on), so
+# leaving entries you have not signed up for costs one skipped attempt.
+#
+# ── Storing keys ────────────────────────────────────────────────────────────
+# NEVER put a key in this file: this patch is shared and synced, and `apiKeyEnv`
+# names a reference, not a value. Edit `~/.dsh/.credentials.yaml` instead:
+#
+#   refs:
+#     MODELSCOPE_API_KEY: ms-xxxxxxxx
+#     ZHIPU_API_KEY: xxxxxxxx.xxxxxxxx
+#
+# ...or export them in the shell that launches DSH.
+#
+# ── Verified reachable, no proxy ────────────────────────────────────────────
+#   OVHcloud AI (no key)  ModelScope  Z.ai/智谱  SiliconFlow  NVIDIA NIM
+#   SambaNova  DeepInfra  Chutes  OpenAI-compatible: 阿里云百炼 火山方舟
+#   腾讯混元 百度千帆 讯飞星火 月之暗面 Kimi 阶跃星辰 百川 面壁 DMXAPI
+#
+# ── Verified UNREACHABLE from here (do not add these) ───────────────────────
+#   Groq  HuggingFace  Google AI Studio  Mistral  GitHub Models  AIHubMix
+#   opencode.ai  raw.githubusercontent.com
+# ============================================================================
+
+- insert:
+    - id: free-lm-router
+      name: dsh-free-lm-router
+      config:
+        channels:
+          # ── 0. Kilo Gateway — 零注册、零 key（2026-10-31 实测）────────────
+          # 384 个模型里 19 个免费，实测 11 个可用。
+          # 限流按「模型」算，且恢复极快：间隔 1.5s 连打 10 次 0 次 429。
+          # 多轮工具调用（agent 循环）实测通过。
+          # 排最高优先级：容量最大、速度最快、上下文最长。
+          - id: kilo-free
+            displayName: Kilo Gateway (免 key)
+            baseURL: https://api.kilo.ai/api/gateway
+            priority: 5
+            timeoutMs: 120000
+            models:
+              - id: nvidia/nemotron-3-ultra-550b-a55b:free
+                name: Nemotron-3-Ultra 550B (免 key)
+                contextWindow: 1000000
+              - id: reflection/beam-free
+                name: Reflection Beam 501B (免 key)
+                contextWindow: 1048576
+              - id: nvidia/nemotron-3.5-lightning:free
+                name: Nemotron-3.5-Lightning (免 key)
+                contextWindow: 1000000
+              - id: nvidia/nemotron-3.5-super-vl:free
+                name: Nemotron-3.5-Super-VL (免 key, 看图)
+                contextWindow: 1000000
+              - id: stealth/glyph-cluster
+                name: Glyph-Cluster (免 key, 编码)
+                contextWindow: 256000
+              - id: dots-studio/dots-3-note-preview:free
+                name: Dots3-Note (免 key)
+                contextWindow: 512000
+              - id: cohere/north-mini-code:free
+                name: North-Mini-Code (免 key)
+                contextWindow: 256000
+              - id: kilo-auto/free
+                name: Kilo Auto (免 key, 自动路由)
+                contextWindow: 256000
+
+          # ── 1. OVHcloud AI Endpoints — 零注册、零 key，装了就能用 ─────────
+          # 官方文档确认：匿名 2 请求/分钟/IP/模型；带 key 400 RPM。
+          # 实测：连打同一个模型，第 2 次起 429；但同一分钟打 4 个不同模型
+          # 全部 200 —— 限额是「按模型」算的，所以 22 个模型是 22 份独立额度。
+          # 配合本插件的故障转移，这正好是最理想的一层。
+          - id: ovhcloud-free
+            displayName: OVHcloud AI (免 key)
+            baseURL: https://oai.endpoints.kepler.ai.cloud.ovh.net/v1
+            # 不设 apiKeyEnv：匿名通道，无需凭据
+            priority: 10
+            timeoutMs: 60000
+            models:
+              - id: Meta-Llama-3_3-70B-Instruct
+                name: Llama 3.3 70B (免 key)
+                contextWindow: 131072
+              - id: gpt-oss-20b
+                name: gpt-oss 20B (免 key)
+                contextWindow: 131072
+              - id: gpt-oss-120b
+                name: gpt-oss 120B (免 key)
+                contextWindow: 131072
+              - id: Qwen3.5-9B
+                name: Qwen 3.5 9B (免 key)
+                contextWindow: 131072
+              - id: Qwen3.5-397B-A17B
+                name: Qwen 3.5 397B (免 key)
+                contextWindow: 262144
+              - id: Qwen2.5-VL-72B-Instruct
+                name: Qwen 2.5 VL 72B (免 key, 看图)
+                contextWindow: 32768
+              - id: Qwen3.8-27B
+                name: Qwen 3.8 27B (免 key)
+                contextWindow: 262144
+              - id: Qwen3.6-27B
+                name: Qwen 3.6 27B (免 key)
+                contextWindow: 262144
+              - id: Mistral-Small-3.2-24B-Instruct-2506
+                name: Mistral Small 3.2 (免 key)
+                contextWindow: 131072
+
+          # ── 2. 魔搭 ModelScope ────────────────────────────────────────────
+          # 2000 次/天（单模型 500 RPD），一个 key 覆盖 DeepSeek/Qwen/GLM。
+          # 综合性价比最高，建议作为主力。
+          - id: modelscope
+            displayName: 魔搭 ModelScope
+            baseURL: https://api-inference.modelscope.cn/v1
+            apiKeyEnv: MODELSCOPE_API_KEY
+            priority: 20
+            models:
+              - id: deepseek-ai/DeepSeek-V4.1-Flash
+                name: DeepSeek V4.1 Flash
+                contextWindow: 128000
+              - id: deepseek-ai/DeepSeek-V4-Pro
+                name: DeepSeek V4 Pro
+                contextWindow: 128000
+              - id: Qwen/Qwen3.8-Flash-Next
+                name: Qwen 3.8 Flash Next
+                contextWindow: 128000
+              - id: ZhipuAI/GLM-4.7-Flash
+                name: GLM 4.7 Flash
+                contextWindow: 200000
+
+          # ── 3. 智谱 GLM ───────────────────────────────────────────────────
+          # GLM Flash 系列永久免费，中文强，200K 上下文。
+          # ⚠️ 「1 路并发」是硬限制：同一时刻只能有一个请求在飞。适合串行
+          # 调试，不适合并发工作负载 —— 所以排在有并发的渠道之后。
+          - id: zhipu
+            displayName: 智谱 GLM
+            baseURL: https://open.bigmodel.cn/api/paas/v4
+            apiKeyEnv: ZHIPU_API_KEY
+            priority: 30
+            models:
+              - id: glm-4.7-flash
+                name: GLM 4.7 Flash
+                contextWindow: 200000
+
+          # ── 4. 硅基流动 ───────────────────────────────────────────────────
+          # 免费额度里 RPM 最高（1000 RPM / 50K TPM，L0 档）。
+          - id: siliconflow
+            displayName: 硅基流动
+            baseURL: https://api.siliconflow.cn/v1
+            apiKeyEnv: SILICONFLOW_API_KEY
+            priority: 40
+            models:
+              - id: deepseek-ai/DeepSeek-V3
+                name: DeepSeek V3
+                contextWindow: 128000
+
+          # ── 5. NVIDIA NIM ─────────────────────────────────────────────────
+          # 81 个模型，无需信用卡。含 DeepSeek V4.1 Flash、GLM-5.3、Kimi K2.6。
+          - id: nvidia-nim
+            displayName: NVIDIA NIM
+            baseURL: https://integrate.api.nvidia.com/v1
+            apiKeyEnv: NVIDIA_API_KEY
+            priority: 50
+            models:
+              - id: deepseek-ai/deepseek-v4.1-flash
+                name: DeepSeek V4.1 Flash (NIM)
+                contextWindow: 128000
+              - id: z-ai/glm-5.3
+                name: GLM 5.3 (NIM)
+                contextWindow: 200000
+              - id: moonshotai/kimi-k2.6
+                name: Kimi K2.6 (NIM)
+                contextWindow: 256000
+              - id: nvidia/nemotron-3-super-120b-a12b
+                name: Nemotron 3 Super 120B
+                contextWindow: 131072
+
+          # ── 6. SambaNova ──────────────────────────────────────────────────
+          # 6 个大模型，注册送额度、无需绑卡。推理速度很快。
+          # ⚠️ 不能写 gpt-oss-120b：OVH 渠道（免 key，优先级更高）已占用该 id，
+          #    插件 normalizeConfig 检测到重复会整条跳过本渠道。
+          - id: sambanova
+            displayName: SambaNova
+            baseURL: https://api.sambanova.ai/v1
+            apiKeyEnv: SAMBANOVA_API_KEY
+            priority: 60
+            models:
+              - id: DeepSeek-V3.2
+                name: DeepSeek V3.2 (SambaNova)
+                contextWindow: 131072
+              - id: Meta-Llama-3.3-70B-Instruct
+                name: Llama 3.3 70B (SambaNova)
+                contextWindow: 131072
+
+          # ── 7. OpenRouter ─────────────────────────────────────────────────
+          # 免费池 15 个模型，但其中 5 个与 Kilo 渠道 id 完全重叠
+          # （nemotron-3-ultra / nemotron-3.5-lightning / nemotron-3.5-super-vl /
+          #   dots-3-note / north-mini-code）。插件禁止重复 id，重复会让本渠道
+          # 整条被丢弃 —— 所以这里只列 OpenRouter 独有的 8 个。
+          # 免费额度：20 次/分钟、50 次/天（累计充值 $10 后 1000 次/天）。
+          # ⚠️ 当前 OPENROUTER_API_KEY 已过期，填入新 key 后本渠道自动生效；
+          #    未填/失效时插件会判为 AUTH 并 bench 掉，不影响前面两个免 key 渠道。
+          # 已排除 google/lyria-*：价格显示 0 但按首收费，不是真免费。
+          - id: openrouter
+            displayName: OpenRouter
+            baseURL: https://openrouter.ai/api/v1
+            apiKeyEnv: OPENROUTER_API_KEY
+            priority: 70
+            headers:
+              HTTP-Referer: https://deepseek.com
+              X-Title: DeepSeek Harness
+            models:
+              - id: stealth/crouton-alpha
+                name: Crouton Alpha (free)
+                contextWindow: 1048576
+              - id: nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
+                name: Nemotron-3-Nano-Omni (free)
+                contextWindow: 256000
+              - id: liquid/lfm-3-1.7b:free
+                name: LFM3-1.7B (free)
+                contextWindow: 262144
+              - id: recursive/flint-v1.0:free
+                name: Flint v1.0 (free, 编码)
+                contextWindow: 262144
+              - id: xingchen-agi/xing4.0-29b-a4b:free
+                name: Xing4.0 29B (free, 中文)
+                contextWindow: 262144
+              - id: google/gemma-4-31b-it:free
+                name: Gemma-4-31B (free, 看图)
+                contextWindow: 262144
+              - id: google/gemma-4-26b-a4b-it:free
+                name: Gemma-4-26B (free, 看图)
+                contextWindow: 262144
+              - id: liquid/lfm-2.5-2.6b:free
+                name: LFM2.5-2.6B (free, 快)
+                contextWindow: 65536
+
+        ledger:
+          enabled: true
+          retentionDays: 90
+
+        routes:
+          enabled: true
